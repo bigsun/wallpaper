@@ -1,0 +1,64 @@
+{
+  "title": "Jellyfish - 动态背景粒子",
+  "description": "水母粒子特效动态壁纸，支持定时切换自定义背景图片。基于 Three.js 的 GPU 粒子模拟，包含泊松圆盘采样、Simplex 噪声位移、鼠标跟随波纹交互。",
+  "file": "wallpaper.html",
+  "type": "web",
+  "preview": "0103.jpg",
+  "tags": ["Particle", "3D"],
+  "visibility": "private",
+  "version": 7,
+  "contentrating": "Everyone",
+  "workshopid": 0,
+  "general": {
+    "properties": {
+      "imageDirectory": {
+        "order": 0,
+        "text": "背景图片文件夹",
+        "type": "directory",
+        "mode": "fetchall",
+        "value": ""
+      },
+      "interval": {
+        "order": 1,
+        "text": "切换间隔（秒）",
+        "type": "slider",
+        "min": 5,
+        "max": 300,
+        "value": 30,
+        "step": 1
+      },
+      "colorscheme": {
+        "order": 2,
+        "text": "配色方案",
+        "type": "combo",
+        "value": 0,
+        "options": {
+          "0": "霓虹",
+          "1": "单色",
+          "2": "烈焰",
+          "3": "深海",
+          "4": "极光",
+          "5": "琥珀"
+        }
+      },
+      "alpha": {
+        "order": 3,
+        "text": "粒子透明度",
+        "type": "slider",
+        "min": 0,
+        "max": 1,
+        "value": 1,
+        "step": 0.01
+      },
+      "particlescale": {
+        "order": 4,
+        "text": "粒子大小",
+        "type": "slider",
+        "min": 0.1,
+        "max": 2,
+        "value": 0.5,
+        "step": 0.05
+      }
+    }
+  }
+}

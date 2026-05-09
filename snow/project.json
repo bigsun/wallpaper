@@ -1,0 +1,68 @@
+{
+  "title": "Snow - 雪花动态壁纸",
+  "description": "3D雪花粒子飘落动态壁纸，支持定时切换自定义背景图片。基于 Three.js 的 3D 粒子系统，鼠标跟随视角，真实雪花纹理。",
+  "file": "wallpaper.html",
+  "type": "web",
+  "preview": "img/snow.png",
+  "tags": ["Snow", "Particle", "3D"],
+  "visibility": "private",
+  "version": 1,
+  "workshopid": 0,
+  "contentrating": "Everyone",
+  "general": {
+    "properties": {
+      "imageDirectory": {
+        "order": 0,
+        "text": "背景图片文件夹",
+        "type": "directory",
+        "mode": "fetchall",
+        "value": ""
+      },
+      "interval": {
+        "order": 1,
+        "text": "切换间隔（秒）",
+        "type": "slider",
+        "min": 5,
+        "max": 300,
+        "value": 30,
+        "step": 1
+      },
+      "alpha": {
+        "order": 2,
+        "text": "雪花透明度",
+        "type": "slider",
+        "min": 0,
+        "max": 1,
+        "value": 0.9,
+        "step": 0.01
+      },
+      "particlesize": {
+        "order": 3,
+        "text": "雪花大小",
+        "type": "slider",
+        "min": 8,
+        "max": 80,
+        "value": 28,
+        "step": 1
+      },
+      "speed": {
+        "order": 4,
+        "text": "飘落速度",
+        "type": "slider",
+        "min": 0.2,
+        "max": 3,
+        "value": 1.0,
+        "step": 0.1
+      },
+      "particlecount": {
+        "order": 5,
+        "text": "雪花数量",
+        "type": "slider",
+        "min": 50,
+        "max": 800,
+        "value": 500,
+        "step": 10
+      }
+    }
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "title": "Transform - 图像3D变形壁纸",
+  "description": "鼠标移动使背景图像产生3D网格变形特效。支持自定义背景图片文件夹，定时切换。基于 Canvas 图像矩阵变换。",
+  "file": "wallpaper.html",
+  "type": "web",
+  "preview": "img/preview.png",
+  "tags": ["Transform", "3D", "Canvas", "Interactive"],
+  "visibility": "private",
+  "version": 1,
+  "workshopid": 0,
+  "contentrating": "Everyone",
+  "general": {
+    "properties": {
+      "imageDirectory": {
+        "order": 0,
+        "text": "背景图片文件夹",
+        "type": "directory",
+        "mode": "fetchall",
+        "value": ""
+      },
+      "interval": {
+        "order": 1,
+        "text": "切换间隔（秒）",
+        "type": "slider",
+        "min": 5,
+        "max": 300,
+        "value": 30,
+        "step": 1
+      },
+      "grid": {
+        "order": 2,
+        "text": "网格密度",
+        "type": "slider",
+        "min": 3,
+        "max": 40,
+        "value": 15,
+        "step": 1
+      },
+      "strength": {
+        "order": 3,
+        "text": "变形强度",
+        "type": "slider",
+        "min": 0.1,
+        "max": 3,
+        "value": 1.0,
+        "step": 0.1
+      },
+      "radius": {
+        "order": 4,
+        "text": "变形半径",
+        "type": "slider",
+        "min": 100,
+        "max": 400,
+        "value": 175,
+        "step": 1
+      }
+    }
+  }
+}

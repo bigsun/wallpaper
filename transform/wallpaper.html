@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Transform Wallpaper - 图像3D变形壁纸</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #1a1a2e;
+    overflow: hidden;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    user-select: none;
+  }
+  canvas { display: block; position: fixed; top: 0; left: 0; }
+
+  #settings-btn {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.45);
+    color: rgba(255,255,255,0.6);
+    border: 1px solid rgba(255,255,255,0.15);
+    cursor: pointer;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    transition: background 0.2s, color 0.2s, opacity 0.3s;
+    user-select: none;
+    line-height: 1;
+    backdrop-filter: blur(4px);
+  }
+  #settings-btn:hover {
+    background: rgba(0,0,0,0.65);
+    color: #fff;
+  }
+  #settings-btn.hidden { opacity: 0; pointer-events: none; }
+
+  #settings-panel {
+    position: fixed;
+    bottom: 70px;
+    right: 20px;
+    width: 280px;
+    background: rgba(10,10,10,0.85);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 20px;
+    z-index: 1001;
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    color: #ddd;
+    font-size: 13px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  }
+  #settings-panel.open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+  #settings-panel h3 {
+    margin: 0 0 16px 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    letter-spacing: 0.5px;
+  }
+  .setting-row { margin-bottom: 14px; }
+  .setting-row label {
+    display: block;
+    font-size: 12px;
+    color: #aaa;
+    margin-bottom: 5px;
+  }
+  .setting-row .value-display {
+    float: right;
+    color: #fff;
+    font-size: 12px;
+  }
+  .setting-row input[type="range"] {
+    width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 3px;
+    border-radius: 2px;
+    background: #444;
+    outline: none;
+  }
+  .setting-row input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #6af;
+    cursor: pointer;
+    border: none;
+  }
+  .setting-row input[type="checkbox"] {
+    margin-right: 6px;
+    accent-color: #6af;
+  }
+  .checkbox-group { display: flex; gap: 14px; flex-wrap: wrap; }
+  .checkbox-group label {
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+    color: #ddd;
+    cursor: pointer;
+  }
+  .folder-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .folder-row button {
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.1);
+    color: #eee;
+    cursor: pointer;
+    font-size: 13px;
+    transition: background 0.2s;
+    white-space: nowrap;
+  }
+  .folder-row button:hover { background: rgba(255,255,255,0.2); }
+  .img-count { font-size: 12px; color: #888; margin-left: 4px; }
+  .img-count span { color: #6af; }
+  #settings-panel .hint { font-size: 11px; color: #666; margin-top: 4px; }
+  #file-input { display: none; }
+</style>
+</head>
+<body>
+
+<canvas id="cas"></canvas>
+
+<div id="settings-btn" title="设置">&#9881;</div>
+
+<div id="settings-panel">
+  <h3>设置</h3>
+  <div class="setting-row">
+    <label>背景图片</label>
+    <div class="folder-row">
+      <button id="pick-folder-btn">&#128193; 选择文件夹</button>
+      <span class="img-count">已加载 <span id="img-count-num">0</span> 张</span>
+    </div>
+    <div class="hint">选择包含图片的文件夹，支持 jpg/png 等格式</div>
+  </div>
+  <div class="setting-row">
+    <label>切换间隔</label>
+    <span class="value-display"><span id="interval-display">30</span> 秒</span>
+    <input type="range" id="interval-slider" min="5" max="300" value="30">
+  </div>
+  <div class="setting-row">
+    <label>网格密度</label>
+    <span class="value-display"><span id="grid-display">15</span></span>
+    <input type="range" id="grid-slider" min="3" max="40" value="15">
+  </div>
+  <div class="setting-row">
+    <label>变形强度</label>
+    <span class="value-display"><span id="strength-display">1.0</span></span>
+    <input type="range" id="strength-slider" min="0.1" max="3" step="0.1" value="1.0">
+  </div>
+  <div class="setting-row">
+    <label>变形半径</label>
+    <span class="value-display"><span id="radius-display">175</span></span>
+    <input type="range" id="radius-slider" min="100" max="400" value="175">
+  </div>
+  <div class="setting-row">
+    <label>显示选项</label>
+    <div class="checkbox-group">
+      <label><input type="checkbox" id="chk-dot"> 点</label>
+      <label><input type="checkbox" id="chk-pic" checked> 贴图</label>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="file-input" webkitdirectory multiple accept="image/*">
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// ─── Matrix math — Cramer's rule, no division-by-zero issues ────
+// ═══════════════════════════════════════════════════════════════════
+// Solves the 2D affine transform from 3 point correspondences:
+//   X = a*x + c*y + e    Y = b*x + d*y + f
+// Determinant of coefficient matrix:
+//   det = x1*(y2-y3) - y1*(x2-x3) + x2*y3 - y3*x2
+// All cofactors are pure multiply/subtract — no divisions.
+window.getMatrix = function(x1,y1, x1p,y1p, x2,y2, x2p,y2p, x3,y3, x3p,y3p) {
+  var det = x1*(y2-y3) - y1*(x2-x3) + x2*y3 - x3*y2;
+  // Cofactor matrix (transposed = adjugate / det for the inverse)
+  var C11 = y2 - y3, C12 = x3 - x2, C13 = x2*y3 - y2*x3;
+  var C21 = y3 - y1, C22 = x1 - x3, C23 = x3*y1 - x1*y3;
+  var C31 = y1 - y2, C32 = x2 - x1, C33 = x1*y2 - y1*x2;
+  return {
+    a: (C11*x1p + C21*x2p + C31*x3p) / det,
+    c: (C12*x1p + C22*x2p + C32*x3p) / det,
+    e: (C13*x1p + C23*x2p + C33*x3p) / det,
+    b: (C11*y1p + C21*y2p + C31*y3p) / det,
+    d: (C12*y1p + C22*y2p + C32*y3p) / det,
+    f: (C13*y1p + C23*y2p + C33*y3p) / det
+  };
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// ─── Canvas setup ────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════════
+var canvas = document.getElementById('cas');
+var ctx = canvas.getContext('2d');
+var W, H;
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ═══════════════════════════════════════════════════════════════════
+// ─── Flat data buffers ───────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════════
+// Using Float32Array for performance (no GC overhead, cache-friendly)
+var ox = null, oy = null;  // original grid positions (fixed reference, like idots)
+var px = null, py = null;  // current grid positions (like ndots[].x/.y)
+var pz = null;             // current z offset (like ndots[].z)
+var ax = null, ay = null;  // anchor point — mouse pos at deformation time (like ndots[].ax/.ay)
+var cols = 0, rows = 0;
+var pointCount = 0;
+
+var img = null;
+var imgOffX = 0, imgOffY = 0;  // offset of image on canvas (for cover fill)
+var imgScaleX = 1, imgScaleY = 1;  // scale factors
+
+var gridN = 15;
+var maxDis = 175;
+var strength = 1.0;
+var focallength = 250;
+var hasDot = false;
+var hasPic = true;
+
+// Mouse state
+var mx = null, my = null;
+var lastMX = 0, lastMY = 0;
+var mouseDown = false;
+var rafId = null;
+
+function ensureAnimating() {
+  if (rafId === null && px) { rafId = requestAnimationFrame(animate); }
+}
+
+document.addEventListener('mousemove', function(e) {
+  mx = e.clientX; my = e.clientY;
+  lastMX = mx; lastMY = my;
+  ensureAnimating();
+});
+document.addEventListener('mousedown', function() { mouseDown = true; ensureAnimating(); });
+document.addEventListener('mouseup', function() { mouseDown = false; });
+document.addEventListener('mouseleave', function() { mx = null; my = null; mouseDown = false; });
+document.addEventListener('touchmove', function(e) {
+  if (e.touches.length === 1) {
+    mx = e.touches[0].clientX; my = e.touches[0].clientY;
+    lastMX = mx; lastMY = my;
+    ensureAnimating();
+  }
+}, { passive: true });
+document.addEventListener('touchstart', function(e) {
+  if (e.touches.length === 1) {
+    mx = e.touches[0].clientX; my = e.touches[0].clientY;
+    lastMX = mx; lastMY = my;
+    mouseDown = true;
+    ensureAnimating();
+  }
+}, { passive: true });
+document.addEventListener('touchend', function() { mouseDown = false; });
+
+// ═══════════════════════════════════════════════════════════════════
+// ─── Grid generation ─────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════════
+function buildGrid() {
+  var dispW = W, dispH = H;  // image fills entire canvas
+  cols = Math.max(2, gridN);
+  rows = Math.max(2, Math.round(gridN * dispH / dispW));
+  pointCount = (rows + 1) * (cols + 1);
+
+  ox = new Float32Array(pointCount);
+  oy = new Float32Array(pointCount);
+  px = new Float32Array(pointCount);
+  py = new Float32Array(pointCount);
+  pz = new Float32Array(pointCount);
+  ax = new Float32Array(pointCount);
+  ay = new Float32Array(pointCount);
+
+  var cw = dispW / cols;
+  var ch = dispH / rows;
+  for (var r = 0, idx = 0; r <= rows; r++) {
+    for (var c = 0; c <= cols; c++, idx++) {
+      ox[idx] = c * cw;
+      oy[idx] = r * ch;
+      px[idx] = ox[idx];
+      py[idx] = oy[idx];
+      pz[idx] = 0;
+      ax[idx] = 0;
+      ay[idx] = 0;
+    }
+  }
+
+  // For cover-scale image draw (image may be larger than canvas)
+  if (img) {
+    var sx = Math.max(W / img.width, H / img.height);
+    imgScaleX = img.width * sx / W;  // source pixel per canvas pixel
+    imgScaleY = img.height * sx / H;
+    imgOffX = (img.width * sx - W) / 2 / (img.width * sx) * img.width;
+    imgOffY = (img.height * sx - H) / 2 / (img.height * sx) * img.height;
+  } else {
+    imgScaleX = 1; imgScaleY = 1;
+    imgOffX = 0; imgOffY = 0;
+  }
+  if (img) render();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// ─── Render — matches original demo2.js precisely ───────────────
+// ═══════════════════════════════════════════════════════════════════
+
+// Render a single triangle: clip + transform + drawImage overlay
+function renderTri(oi1, oi2, oi3, di1, di2, di3) {
+  // Skip if no vertex displaced (already covered by base image)
+  if (px[di1] === ox[oi1] && py[di1] === oy[oi1] &&
+      px[di2] === ox[oi2] && py[di2] === oy[oi2] &&
+      px[di3] === ox[oi3] && py[di3] === oy[oi3]) {
+    return;
+  }
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(px[di1], py[di1]);
+  ctx.lineTo(px[di2], py[di2]);
+  ctx.lineTo(px[di3], py[di3]);
+  ctx.closePath();
+  ctx.clip();
+
+  if (hasPic) {
+    var m = getMatrix(ox[oi1], oy[oi1], px[di1], py[di1],
+                      ox[oi2], oy[oi2], px[di2], py[di2],
+                      ox[oi3], oy[oi3], px[di3], py[di3]);
+    ctx.transform(m.a, m.b, m.c, m.d, m.e, m.f);
+    ctx.drawImage(img, imgOffX, imgOffY,
+      img.width - imgOffX*2, img.height - imgOffY*2, 0, 0, W, H);
+  }
+  ctx.restore();
+}
+
+function render() {
+  if (!img) return;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#0d0d1a';
+  ctx.fillRect(0, 0, W, H);
+
+  if (!hasPic && !hasDot) return;
+
+  // 1. Draw full base image (seamless — no triangle artifacts)
+  if (hasPic) {
+    ctx.drawImage(img, imgOffX, imgOffY,
+      img.width - imgOffX*2, img.height - imgOffY*2, 0, 0, W, H);
+  }
+
+  // 2. Overlay deformed triangles with per-triangle clip + transform
+  var stride = cols + 1;
+  for (var r = 0; r < rows; r++) {
+    for (var c = 0; c < cols; c++) {
+      var i = r * stride + c;
+      var i0 = i, i1 = i + 1, i2 = i + stride + 1, i3 = i + stride;
+      renderTri(i1, i2, i3, i1, i2, i3);
+      renderTri(i0, i1, i3, i0, i1, i3);
+    }
+  }
+
+  // 3. Draw dots on top
+  if (hasDot) {
+    ctx.save();
+    ctx.fillStyle = "red";
+    for (var i = 0; i < pointCount; i++) ctx.fillRect(px[i] - 1, py[i] - 1, 2, 2);
+    ctx.restore();
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// ─── Animation — matches original demo2.js algorithm ─────────────
+// ═══════════════════════════════════════════════════════════════════
+function animate() {
+  if (!px) { rafId = requestAnimationFrame(animate); return; }
+
+  var curMx = mx, curMy = my;
+  var active = (curMx != null && curMy != null && mouseDown);
+  var anyMoving = false;
+
+  for (var i = 0; i < pointCount; i++) {
+    if (!active) {
+      // Smooth z decay when mouse leaves
+      pz[i] *= 0.92;
+      if (Math.abs(pz[i]) < 0.01) {
+        if (px[i] !== ox[i] || py[i] !== oy[i]) { px[i] = ox[i]; py[i] = oy[i]; }
+        continue;
+      }
+      anyMoving = true;
+      var scale = focallength / (focallength + pz[i]);
+      px[i] = (ax[i] || lastMX) + (ox[i] - (ax[i] || lastMX)) / scale;
+      py[i] = (ay[i] || lastMY) + (oy[i] - (ay[i] || lastMY)) / scale;
+    } else {
+      anyMoving = true;
+      var xc = ox[i] - curMx;
+      var yc = oy[i] - curMy;
+      var dis = Math.sqrt(xc*xc + yc*yc);
+
+      // Original: d.ez = (maxDis - dis) * 2
+      var ez = (maxDis - dis) * 2 * strength;
+      if (ez >= 0) {
+        ax[i] = curMx;
+        ay[i] = curMy;
+      } else {
+        ez = 0;
+      }
+
+      // Original: c = d.ez - d.z; d.z += c * 0.1;
+      var c = ez - pz[i];
+      pz[i] += c * 0.1;
+
+      // Original: d.x = (d.ax || ax) + (d.ix - (d.ax || ax)) / scale;
+      var scale = focallength / (focallength + pz[i]);
+      px[i] = (ax[i] || curMx) + (ox[i] - (ax[i] || curMx)) / scale;
+      py[i] = (ay[i] || curMy) + (oy[i] - (ay[i] || curMy)) / scale;
+    }
+  }
+
+  render();
+  if (active || anyMoving) { rafId = requestAnimationFrame(animate); }
+  else { rafId = null; }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// ─── Image loading ───────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════════
+function createDefaultImage() {
+  var c = document.createElement('canvas');
+  c.width = 1600; c.height = 900;
+  var cx = c.getContext('2d');
+  var grad = cx.createLinearGradient(0, 0, c.width, c.height);
+  grad.addColorStop(0, '#0f0c29');
+  grad.addColorStop(0.5, '#302b63');
+  grad.addColorStop(1, '#24243e');
+  cx.fillStyle = grad;
+  cx.fillRect(0, 0, c.width, c.height);
+  return c;
+}
+
+function setImage(sourceImg) {
+  img = sourceImg;
+  buildGrid();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// ─── Init ────────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════════
+setImage(createDefaultImage());
+rafId = requestAnimationFrame(animate);
+
+// ═══════════════════════════════════════════════════════════════════
+// ─── Background Image Cycling ────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════════
+var imagePool = [];
+var cycleTimer = null;
+var cycleInterval = 30;
+var isSwitching = false;
+var currentImageUrl = null;
+
+var settingsBtn = document.getElementById('settings-btn');
+var settingsPanel = document.getElementById('settings-panel');
+var fileInput = document.getElementById('file-input');
+var pickFolderBtn = document.getElementById('pick-folder-btn');
+var imgCountNum = document.getElementById('img-count-num');
+var intervalSlider = document.getElementById('interval-slider');
+var intervalDisplay = document.getElementById('interval-display');
+var gridSlider = document.getElementById('grid-slider');
+var gridDisplay = document.getElementById('grid-display');
+var strengthSlider = document.getElementById('strength-slider');
+var strengthDisplay = document.getElementById('strength-display');
+var radiusSlider = document.getElementById('radius-slider');
+var radiusDisplay = document.getElementById('radius-display');
+var chkDot = document.getElementById('chk-dot');
+var chkPic = document.getElementById('chk-pic');
+
+function updateImageCount() { imgCountNum.textContent = imagePool.length; }
+
+function switchToImage(url) {
+  if (isSwitching) return;
+  isSwitching = true;
+  var el = new Image();
+  el.onload = function() {
+    currentImageUrl = url;
+    setImage(el);
+    isSwitching = false;
+  };
+  el.onerror = function() { isSwitching = false; };
+  el.src = url;
+}
+
+function pickRandomBackground() {
+  if (imagePool.length === 0) return;
+  var url = imagePool[Math.floor(Math.random() * imagePool.length)];
+  if (url === currentImageUrl && imagePool.length > 1) {
+    url = imagePool[Math.floor(Math.random() * imagePool.length)];
+  }
+  switchToImage(url);
+}
+
+function startCycling() {
+  if (cycleTimer) clearInterval(cycleTimer);
+  if (imagePool.length > 0) cycleTimer = setInterval(pickRandomBackground, cycleInterval * 1000);
+}
+function stopCycling() { if (cycleTimer) { clearInterval(cycleTimer); cycleTimer = null; } }
+function restartCycling() { stopCycling(); startCycling(); }
+
+function loadImagesFromFiles(files) {
+  for (var i = 0; i < files.length; i++) {
+    (function(f) {
+      if (!f.type.startsWith('image/')) return;
+      var r = new FileReader();
+      r.onload = function(e) {
+        imagePool.push(e.target.result);
+        updateImageCount();
+        if (imagePool.length === 1) { switchToImage(e.target.result); restartCycling(); }
+      };
+      r.readAsDataURL(f);
+    })(files[i]);
+  }
+}
+
+// ─── Settings events ─────────────────────────────────────────────
+settingsBtn.addEventListener('click', function(e) {
+  e.stopPropagation(); settingsPanel.classList.toggle('open');
+});
+document.addEventListener('click', function(e) {
+  if (!settingsPanel.contains(e.target) && e.target !== settingsBtn) settingsPanel.classList.remove('open');
+});
+pickFolderBtn.addEventListener('click', function() { fileInput.click(); });
+fileInput.addEventListener('change', function() {
+  if (fileInput.files && fileInput.files.length > 0) loadImagesFromFiles(fileInput.files);
+  fileInput.value = '';
+});
+intervalSlider.addEventListener('input', function() {
+  cycleInterval = parseInt(intervalSlider.value, 10);
+  intervalDisplay.textContent = cycleInterval;
+  restartCycling();
+});
+gridSlider.addEventListener('input', function() {
+  gridN = parseInt(gridSlider.value, 10);
+  gridDisplay.textContent = gridN;
+  if (img) buildGrid();
+});
+strengthSlider.addEventListener('input', function() {
+  strength = parseFloat(strengthSlider.value);
+  strengthDisplay.textContent = strength.toFixed(1);
+});
+radiusSlider.addEventListener('input', function() {
+  maxDis = parseInt(radiusSlider.value, 10);
+  radiusDisplay.textContent = maxDis;
+});
+chkDot.addEventListener('change', function() { hasDot = chkDot.checked; });
+chkPic.addEventListener('change', function() { hasPic = chkPic.checked; });
+
+// ─── Wallpaper Engine ────────────────────────────────────────────
+window.wallpaperPropertyListener = {
+  applyUserProperties: function(p) {
+    if (p.interval) {
+      cycleInterval = p.interval.value;
+      intervalSlider.value = cycleInterval;
+      intervalDisplay.textContent = cycleInterval;
+      restartCycling();
+    }
+    if (p.grid) {
+      gridN = p.grid.value;
+      gridSlider.value = gridN;
+      gridDisplay.textContent = gridN;
+      if (img) buildGrid();
+    }
+    if (p.strength) {
+      strength = p.strength.value;
+      strengthSlider.value = strength;
+      strengthDisplay.textContent = strength.toFixed(1);
+    }
+    if (p.radius) {
+      maxDis = p.radius.value;
+      radiusSlider.value = maxDis;
+      radiusDisplay.textContent = maxDis;
+    }
+  },
+  userDirectoryFilesAddedOrChanged: function(name, files) {
+    if (name !== 'imageDirectory' || !files || !files.length) return;
+    imagePool.length = 0;
+    for (var f = 0; f < files.length; f++) imagePool.push('file:///' + files[f].replace(/\\/g, '/'));
+    updateImageCount();
+    if (imagePool.length > 0) { switchToImage(imagePool[0]); restartCycling(); }
+  },
+  userDirectoryFilesRemoved: function(name, files) {
+    if (name !== 'imageDirectory' || !files || !files.length) return;
+    var removed = {};
+    for (var f = 0; f < files.length; f++) removed['file:///' + files[f].replace(/\\/g, '/')] = true;
+    var kept = [];
+    for (var f = 0; f < imagePool.length; f++) { if (!removed[imagePool[f]]) kept.push(imagePool[f]); }
+    imagePool.length = 0;
+    for (var f = 0; f < kept.length; f++) imagePool.push(kept[f]);
+    updateImageCount();
+  }
+};
+
+// ─── Auto-hide ───────────────────────────────────────────────────
+var hideTimer = null;
+function showSettingsBtn() {
+  settingsBtn.classList.remove('hidden');
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(function() {
+    if (!settingsPanel.classList.contains('open')) settingsBtn.classList.add('hidden');
+  }, 5000);
+}
+hideTimer = setTimeout(function() { settingsBtn.classList.add('hidden'); }, 5000);
+settingsBtn.addEventListener('mouseenter', function() { clearTimeout(hideTimer); });
+settingsBtn.addEventListener('mouseleave', function() {
+  if (!settingsPanel.classList.contains('open'))
+    hideTimer = setTimeout(function() { settingsBtn.classList.add('hidden'); }, 2000);
+});
+settingsPanel.addEventListener('mouseenter', function() { clearTimeout(hideTimer); });
+settingsPanel.addEventListener('mouseleave', function() {
+  hideTimer = setTimeout(function() {
+    if (!settingsPanel.classList.contains('open')) settingsBtn.classList.add('hidden');
+  }, 2000);
+});
+document.addEventListener('mousemove', showSettingsBtn);
+
+updateImageCount();
+console.log('Transform Wallpaper ready.');
+</script>
+</body>
+</html>
